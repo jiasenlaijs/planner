@@ -147,6 +147,24 @@ nav button .i{width:22px;height:22px}
 [data-theme=graphite] .goal{background:#1a1e28;border-color:var(--line)}[data-theme=graphite] .goal.on{background:#1a2a26;border-color:var(--grn)}[data-theme=graphite] .goal .tk{border-color:var(--mut)}
 [data-theme=graphite] .greet{font-style:normal;color:var(--mut)}
 [data-theme=graphite] #bgc stop{stop-color:#6f8bff}
+/* recurring + card backgrounds */
+.money.photo{background-size:cover;background-position:center}
+.money.photo::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,14,50,.45),rgba(8,14,50,.7));z-index:0}
+.money.photo .ring b{background:rgba(8,14,50,.6)}
+.money.photo .water,.money.photo .wv{opacity:.7}
+.car{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin:12px -4px 0;padding:2px 4px;scrollbar-width:none}.car::-webkit-scrollbar{display:none}
+.thumb{flex:none;width:128px;height:84px;border-radius:12px;background-size:cover;background-position:center;position:relative;scroll-snap-align:start;border:2px solid transparent;color:#fff;font-size:12px;font-weight:500;display:flex;align-items:flex-end;padding:8px;text-align:left;overflow:hidden;text-shadow:0 1px 4px rgba(0,0,0,.5)}
+.thumb.on{border-color:#fff}
+.thumb.add{background:rgba(255,255,255,.08);border:1.5px dashed var(--line);align-items:center;justify-content:center;cursor:pointer;text-shadow:none;color:var(--tx)}
+.thumb .del{position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:50%;background:rgba(0,0,0,.5);display:grid;place-items:center;font-size:14px;line-height:1;text-shadow:none}
+#sheet .sheetbox{background:#0b0d14;border-color:rgba(238,240,245,.08);border-radius:20px 20px 0 0}
+#sheet .sheetbox input,#sheet .sheetbox select{background:#1a1e28}
+#sheet .sheetbox .btn{background:#3a63ff;font-weight:500}#sheet .sheetbox .btn.ghost{background:#1a1e28;border:1px solid rgba(238,240,245,.08)}
+#sheet .sheetbox .pill{background:#1a1e28}#sheet .sheetbox .pill.on{background:#eef0f5;color:#0b0d14}
+[data-theme=graphite] .sheetbox{background:#0b0d14}
+.gear{width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;display:grid;place-items:center;padding:0;flex:none}.gear .i{width:16px;height:16px;vertical-align:0}
+#sheet .sheetbox .thumb.add{color:var(--tx)}
+.seeall{display:block;width:100%;background:none;color:var(--mut);font-size:13px;padding:12px 0 0;border-top:1px solid var(--line);text-align:center}
 </style>
 </head>
 <body>
@@ -169,7 +187,7 @@ const KW={
  Travel:/\b(?:travel|flight|hotel|airbnb|hostel|visa|trip|agoda|booking|luggage|holiday|vacation)s?\b/i};
 
 const DEFFIT=()=>({sports:[['run','Running','🏃'],['badm','Badminton','🏸'],['bask','Basketball','🏀'],['frisbee','Frisbee','🥏'],['gym','Gym','🏋️'],['rope','Rope skipping','🤸']].map(([id,name,emoji])=>({id,name,emoji})),logs:[],days:[1,2,3,4,5].map(n=>({id:'d'+n,name:'Day '+n,ex:[]})),sets:[],goal:4});
-const DEF=()=>({cats:DEFCATS.map(c=>({...c})),tasks:[],events:[],expenses:[],cards:[{id:'c1',name:'Main Card',color:COLORS[0],limit:0}],settings:{budget:2000,savings:0,invest:0,remindDays:3},goals:{},bills:[],paid:{},fit:DEFFIT(),xp:0,bonus:{},pet:{name:'Biscuit',pets:0,petDay:''},updated:0});
+const DEF=()=>({photos:[],bg:'blue',cats:DEFCATS.map(c=>({...c})),tasks:[],events:[],expenses:[],cards:[{id:'c1',name:'Main Card',color:COLORS[0],limit:0}],settings:{budget:2000,savings:0,invest:0,remindDays:3},goals:{},bills:[],paid:{},fit:DEFFIT(),xp:0,bonus:{},pet:{name:'Biscuit',pets:0,petDay:''},updated:0});
 let S=DEF();
 let ui={fit:'overview',gymEdit:false,gymDay:null,gymDate:null,fitSport:'run',tab:'today',cash:'overview',sel:null,month:null,cat:'',manual:false,card:'c1',tod:null,focusKey:null};
 const $=s=>document.querySelector(s);
@@ -195,6 +213,7 @@ function migrate(){
   S.settings=Object.assign({budget:2000,savings:0,invest:0,remindDays:3},S.settings);S.goals=S.goals||{};S.bills=S.bills||[];S.paid=S.paid||{};if(!Array.isArray(S.cats)||!S.cats.length)S.cats=DEFCATS.map(c=>({...c}));
   const OLD={Clothes:'Own shopping',Fun:'Own shopping',Home:'Bills'};S.expenses.forEach(e=>{if(OLD[e.cat]&&!S.cats.some(c=>c.name===e.cat))e.cat=OLD[e.cat]});S.fit=Object.assign(DEFFIT(),S.fit);if(!S.fit.days.length)S.fit.days=DEFFIT().days;S.pet=Object.assign(DEF().pet,S.pet);
   if(!S.cards.length)S.cards=DEF().cards;
+  S.photos=S.photos||[];S.bg=S.bg||'blue';
   S.events.forEach(e=>{if(e.time&&!e.start)e.start=e.time;delete e.time;e.start=e.start||'';e.end=e.end||''});
   S.cards.forEach(c=>c.limit=+c.limit||0);
   S.expenses.forEach(e=>{if(!e.cardName)e.cardName=cardName(e.card)});
@@ -215,7 +234,7 @@ const level=()=>Math.floor(Math.sqrt(Math.max(S.xp,0)/50))+1;
 const lvlFloor=l=>50*(l-1)**2;
 function addXP(n,msg){const b=level();S.xp=Math.max(0,S.xp+n);toast((n>0?'+':'')+n+' XP'+(msg?' · '+msg:''));if(level()>b)setTimeout(()=>toast('🌳 Level '+level()+'! Keep it up'),1900)}
 const EMO=/[\p{Extended_Pictographic}\uFE0F\u200D]/gu,noemo=x=>String(x).replace(EMO,'');
-const IC={sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/>',cal:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',cash:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>',theme:'<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>',fit:'<path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/>',flame:'<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.4-.5-2-1-3-1-2.1-.2-4 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.2.4-2.3 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>'};
+const IC={sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/>',cal:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',cash:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>',theme:'<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>',gear:'<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',fit:'<path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/>',flame:'<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.4-.5-2-1-3-1-2.1-.2-4 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.2.4-2.3 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>'};
 const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
 function t24(name,val){const[h,m]=(val||'').split(':'),mins=[...Array(12)].map((_,i)=>pad(i*5));if(m&&!mins.includes(m))mins.push(m),mins.sort();
  return`<div class="t24"><select data-t="h" aria-label="Hour"><option value="">--</option>${[...Array(24)].map((_,i)=>`<option ${h===pad(i)?'selected':''}>${pad(i)}</option>`).join('')}</select><b>:</b><select data-t="m" aria-label="Minute"><option value="">--</option>${mins.map(x=>`<option ${m===x?'selected':''}>${x}</option>`).join('')}</select><input type="hidden" name="${name}" value="${val||''}"></div>`}
@@ -307,15 +326,38 @@ function moneyCard(link){
   const bubbles=[12,34,58,80].map((l,i)=>`<span class="bb" style="left:${l}%;animation-delay:${i*1.4}s"></span>`).join('');
   const wave='<path d="M0 7 Q25 -1 50 7 T100 7 T150 7 T200 7 V14 H0Z"/>';
   const cu=cardUse().map(({k,used})=>{const p=k.limit?Math.min(100,used/k.limit*100):0;return`<div style="margin-top:6px"><div class="row sp small"><span>💳 ${esc(k.name)}</span><span>${M(used)}${k.limit?' / '+M(k.limit):' · no cap'}</span></div><div class="mbar"><i style="width:${p}%;background:${!k.limit?'rgba(255,255,255,.5)':p>=100?'#ff8a8a':p>=80?'#f3c77a':'#fff'}"></i></div></div>`}).join('');
-  return`<div class="money" ${link?'data-act="gocash" style="cursor:pointer;padding:16px"':''}><div class="water" style="height:${B?Math.max(14,pct*.92):14}%"><svg class="wv" viewBox="0 0 200 14" preserveAspectRatio="none">${wave}</svg><svg class="wv w2" viewBox="0 0 200 14" preserveAspectRatio="none">${wave}</svg>${bubbles}</div>
-  <div class="mc"><div class="row sp"><h3>Safe to spend · ${m.name}</h3><span class="chip">${m.left>=0?'On track':'Over budget'}</span></div>
+  const bu=bgUrl();return`<div class="money${bu?' photo':''}" ${link?'data-act="gocash"':''} style="${link?'cursor:pointer;padding:16px;':''}${bu?`background-image:url('${bu}');background-size:cover;background-position:center`:''}"><div class="water" style="height:${B?Math.max(14,pct*.92):14}%"><svg class="wv" viewBox="0 0 200 14" preserveAspectRatio="none">${wave}</svg><svg class="wv w2" viewBox="0 0 200 14" preserveAspectRatio="none">${wave}</svg>${bubbles}</div>
+  <div class="mc"><div class="row sp"><h3>Safe to spend · ${m.name}</h3><span class="row" style="gap:8px"><span class="chip">${m.left>=0?'On track':'Over budget'}</span>${link?'':`<button class="gear" data-act="bgopen" aria-label="Card background">${ic('gear')}</button>`}</span></div>
   ${link?`<div style="display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;margin-top:10px"><div style="min-width:0"><div class="big">${$$(m.left)}</div><div class="small" style="opacity:.9;margin-top:6px">${m.dleft} day${m.dleft>1?'s':''} left</div></div><div class="stat" style="flex:none;justify-self:center;padding:7px 11px;text-align:center"><div class="small" style="opacity:.8">Spent today</div><b>${M(todaySpent)}</b></div>${ringHtml(Math.round(used),Math.round(used)+'%','used')}</div>`
   :`<div class="row sp" style="margin-top:14px"><div class="grow"><div class="big">${$$(m.left)}</div><div class="small" style="opacity:.9;margin-top:6px">${m.dleft} day${m.dleft>1?'s':''} left this month</div></div>${ringHtml(Math.round(used),Math.round(used)+'%','used')}</div>
   <div class="row" style="margin-top:14px"><div class="stat"><div class="small" style="opacity:.8">Budget</div><b>${$$(B)}</b></div><div class="stat"><div class="small" style="opacity:.8">Spent</div><b>${M(m.spent)}</b></div><div class="stat"><div class="small" style="opacity:.8">Per day</div><b>${$$(m.perDay)}</b></div></div>`}
   <div class="small" style="margin-top:${link?10:14}px;opacity:.85">Card summary:</div>${cu}</div></div>`;
 }
+const SCENES=[{id:'city',name:'City at dusk',url:'photos/city.jpg'},{id:'dogs',name:'Snow pups',url:'photos/dogs.jpg'},{id:'peak',name:'Alpenglow',url:'photos/peak.jpg'},{id:'pagoda',name:'Fuji pagoda',url:'photos/pagoda.jpg'},{id:'dolomites',name:'Dolomites',url:'photos/dolomites.jpg'},{id:'sakura',name:'Sakura canal',url:'photos/sakura.jpg'}];
+const bgUrl=()=>{if(!S.bg||S.bg==='blue')return'';const sc=SCENES.find(x=>x.id===S.bg);if(sc)return sc.url;const ph=(S.photos||[]).find(x=>x.id===S.bg);return ph?ph.url:''};
+function bgPicker(){const th=(id,name,css,del)=>`<button class="thumb ${S.bg===id?'on':''}" data-act="bg" data-id="${id}" style="${css}">${name}${del?`<span class="del" data-act="bgdel" data-id="${id}" aria-label="Remove photo">×</span>`:''}</button>`;
+ return`<div class="small mut" style="margin-top:2px">Swipe to browse, tap to choose</div><div class="car" id="car">
+ ${th('blue','Classic blue','background:linear-gradient(160deg,#2f56f0,#3a63ff)')}${SCENES.map(x=>th(x.id,x.name,`background-image:url('${x.url}')`)).join('')}${(S.photos||[]).map((x,i)=>th(x.id,'Photo '+(i+1),`background-image:url('${x.url}')`,true)).join('')}
+ <label class="thumb add">＋ Your photo<input type="file" id="bgfile" accept="image/*" hidden></label></div>`}
+function openBgSheet(keep){
+  const cs=keep?(document.querySelector('#sheet #car')||{}).scrollLeft||0:0;
+  ui.bgOpen=true;ui.sheet=null;
+  $('#sheet').innerHTML=noemo(`<div class="back" data-act="sheetclose"></div><div class="sheetbox"><div class="hd"><h3>Card background</h3><button class="x" data-act="sheetclose" aria-label="Close">×</button></div>${bgPicker()}<button class="btn" data-act="sheetclose">Done</button></div>`);
+  $('#sheet').classList.add('open');const c=document.querySelector('#sheet #car');if(c)c.scrollLeft=cs;
+}
+document.addEventListener('change',e=>{const f=e.target;if(f.id!=='bgfile'||!f.files[0])return;if((S.photos||[]).length>=8){toast('Up to 8 photos, remove one first');return}
+ const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const sc=Math.min(1,900/im.width),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+  const id=uid();S.photos.push({id,url:c.toDataURL('image/jpeg',.8)});S.bg=id;try{save()}catch(x){}render();toast('Background set')};im.onerror=()=>toast('Could not read that image');im.src=rd.result};rd.readAsDataURL(f.files[0])});
 const timeRange=e=>e.start?(e.start+(e.end?' – '+e.end:'')):'All day';
-function evRow(e){return`<div class="task" data-act="editev" data-id="${e.id}"><span class="ebar" style="background:${e.color}"></span><div class="grow"><div>${esc(e.title)}</div><div class="small mut">${timeRange(e)}</div></div><span class="mut">›</span></div>`}
+const RL={daily:'Daily',weekly:'Weekly',biweekly:'Every 2 weeks',monthly:'Monthly',annual:'Yearly'};
+const dnum=d=>{const[y,m,x]=d.split('-').map(Number);return Math.round(Date.UTC(y,m-1,x)/864e5)};
+function occurs(e,d){const r=e.repeat||'none';if(r==='none')return e.date===d;if(d<e.date||(e.until&&d>e.until))return false;
+ const n=dnum(d)-dnum(e.date);if(r==='daily')return true;if(r==='weekly')return n%7===0;if(r==='biweekly')return n%14===0;
+ const[,m1,d1]=e.date.split('-').map(Number),[y,m2,d2]=d.split('-').map(Number);
+ if(r==='annual')return m1===m2&&d1===d2;
+ if(r==='monthly'){const dim=new Date(y,m2,0).getDate();return d2===Math.min(d1,dim)}return false}
+const evOn=d=>S.events.filter(e=>occurs(e,d));
+function evRow(e){return`<div class="task" data-act="editev" data-id="${e.id}"><span class="ebar" style="background:${e.color}"></span><div class="grow"><div>${esc(e.title)}</div><div class="small mut">${timeRange(e)}${e.repeat&&e.repeat!=='none'?' · '+RL[e.repeat]:''}</div></div><span class="mut">›</span></div>`}
 function taskRow(t){const late=!t.done&&t.date<TODAY();
   return`<div class="task ${t.done?'done':''}"><button class="chk ${t.done?'on':''}" data-act="tog" data-id="${t.id}" aria-label="Toggle">${t.done?'✓':''}</button>
   <div class="grow t"><div>${esc(t.text)}</div>${late&&!t.done?'<div class="small" style="color:var(--amb)">carried over · '+t.date+'</div>':''}</div><button class="x" data-act="deltask" data-id="${t.id}" aria-label="Delete">×</button></div>`}
@@ -325,12 +367,17 @@ function questsCard(date){
   const done=list.filter(x=>x.done).length,pc=list.length?Math.round(done/list.length*100):0;
   return`<div class="card"><div class="hd"><h3>${date===t?"Today's quests":'Quests · '+dayLabel(date)}</h3><span class="small mut">${done}/${list.length} done</span></div>
   <div class="bar" style="margin:10px 0"><i style="width:${pc}%"></i></div>
-  ${[...list].sort((a,b)=>a.done-b.done).map(taskRow).join('')||'<div class="mut" style="padding:12px 0">Nothing yet — add a quest ✨</div>'}
-  <form class="row" data-form="task" data-date="${date}" style="margin-top:10px"><input name="text" placeholder="Add a quest…" autocomplete="off" enterkeyhint="done"><button class="btn">Add</button></form></div>`}
+  ${[...list].sort((a,b)=>a.done-b.done).map(taskRow).join('')||'<div class="mut" style="padding:12px 0">Nothing yet. Add a quest below</div>'}
+  <form data-form="task" data-date="${date}" style="display:grid;gap:8px;margin-top:12px"><div class="row"><input name="text" placeholder="Add a quest…" autocomplete="off" enterkeyhint="done"><button class="btn">Add</button></div><input type="date" name="date" value="${date}"></form></div>`}
 function eventsCard(date){
-  const ev=S.events.filter(e=>e.date===date).sort((a,b)=>(a.start||'').localeCompare(b.start||''));
-  return`<div class="card"><div class="hd"><h3>${date===TODAY()?'Happening today':'Happening · '+dayLabel(date)}</h3><button class="plus" data-act="addev" data-d="${date}" aria-label="Add event">+</button></div>
+  const ev=evOn(date).sort((a,b)=>(a.start||'').localeCompare(b.start||''));
+  return`<div class="card"><div class="hd"><h3>${date===TODAY()?'Happening today':'Happening · '+dayLabel(date)}</h3><span class="small mut" style="margin-left:auto">${ev.length} event${ev.length===1?'':'s'}</span><button class="plus" data-act="addev" data-d="${date}" aria-label="Add event">+</button></div>
   ${ev.map(evRow).join('')||'<div class="mut" style="padding:12px 0">No events. Tap + to add one.</div>'}</div>`}
+function expCard(){
+  const t=TODAY(),ex=S.expenses.filter(e=>e.date===t),tot=ex.reduce((a,e)=>a+e.amount,0);
+  return`<div class="card"><div class="hd"><h3>Spending today</h3><span class="small mut" style="margin-left:auto">${M(tot)}</span><button class="plus" data-act="addexp" aria-label="Add expense">+</button></div>
+  ${ex.slice(-3).reverse().map(e=>`<div class="task"><span class="ebar" style="background:${(S.cards.find(c=>c.id===e.card)||{}).color||'var(--acc)'}"></span><div class="grow"><div>${esc(e.note||e.cat)}</div><div class="small mut">${esc(e.cat)} · ${esc(cardName(e.card)||e.cardName||'—')}</div></div><b>${M(e.amount)}</b><button class="x" data-act="delexp" data-id="${e.id}" aria-label="Delete">×</button></div>`).join('')||'<div class="mut" style="padding:12px 0">No spending today. Tap + to log one</div>'}
+  ${ex.length>3?`<button class="seeall" data-act="seeexp">See all ${ex.length}</button>`:''}</div>`}
 function expForm(){
   return`<form data-form="exp" style="display:grid;gap:12px"><div class="row"><input name="q" placeholder="e.g. coffee 4" autocomplete="off" enterkeyhint="done"><button class="btn">Add</button></div><div class="prev"></div>
   <div class="tabs" style="margin:0">${S.cats.map(c=>`<button type="button" class="pill ${ui.cat===c.name?'on':''}" data-act="cat" data-k="${esc(c.name)}">${c.emoji} ${esc(c.name)}</button>`).join('')}<button type="button" class="pill" data-act="addcat">＋ New</button></div>
@@ -352,7 +399,7 @@ function last7(){const out=[],lb=[];for(let i=6;i>=0;i--){const d=new Date();d.s
 function vToday(){
   const t=TODAY(),m=mon(),d=new Date(),td=curTod();
   const g={morning:'Good morning',afternoon:'Good afternoon',evening:'Good evening',night:'Good night'}[td];
-  const ev=S.events.filter(e=>e.date===t).sort((a,b)=>(a.start||'').localeCompare(b.start||'')),nowM=d.getHours()*60+d.getMinutes();
+  const ev=evOn(t).sort((a,b)=>(a.start||'').localeCompare(b.start||'')),nowM=d.getHours()*60+d.getMinutes();
   const nxt=ev.find(e=>e.start&&hm(e.start)>=nowM),qs=S.tasks.filter(x=>x.date===t||(x.date<t&&!x.done)),left=qs.filter(x=>!x.done).length;
   const cut=(x,n=22)=>esc(x.length>n?x.slice(0,n-1).trimEnd()+'…':x);
   const head=nxt?`${cut(nxt.title,40)} at ${nxt.start}`:ev.length?(ev.some(e=>e.start)?'Events are done for today':cut(ev[0].title,40)+' today'):left?`${left} quest${left>1?'s':''} to do`:qs.length?'All quests done':'Nothing planned today';
@@ -361,8 +408,7 @@ function vToday(){
   <div style="margin-top:18px;font-size:16px;font-weight:400">${d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</div>
   <div class="greet">${g}</div><h1 class="hh">${head}</h1><div class="mut" style="margin-top:8px;font-size:14px">${sub}</div>
   ${billsCard()}${moneyCard(true)}
-  <div class="card"><h3>Add expense</h3><div class="small mut" style="margin:2px 0 10px">The card above updates as soon as you add it.</div>${expForm()}</div>
-  ${questsCard(t)}${eventsCard(t)}`;
+  ${eventsCard(t)}${questsCard(t)}${expCard()}`;
 }
 const hm=s=>{const[h,m]=s.split(':').map(Number);return h*60+m};
 function layout(evs){
@@ -373,7 +419,7 @@ function layout(evs){
   L.forEach(x=>x.n=x.cl.lanes.length);return L;
 }
 function timeline(date){
-  const all=S.events.filter(e=>e.date===date),timed=all.filter(e=>e.start),ad=all.filter(e=>!e.start),RH=30;
+  const all=evOn(date),timed=all.filter(e=>e.start),ad=all.filter(e=>!e.start),RH=30;
   const sH=Math.min(7,...timed.map(e=>+e.start.slice(0,2))),eH=Math.min(24,Math.max(22,...timed.map(e=>Math.ceil(hm(e.end||e.start)/60)+(e.end?0:1))));
   const lab=h=>h===0?'12 AM':h<12?h+' AM':h===12?'12 PM':(h-12)+' PM';
   let rows='';for(let h=sH;h<eH;h++)rows+=`<div class="hr" data-act="slot" data-h="${h}" data-d="${date}"><span>${lab(h)}</span></div>`;
@@ -386,7 +432,7 @@ function timeline(date){
 function vCal(){
   const[y,m]=ui.month,first=new Date(y,m,1),off=first.getDay(),dim=new Date(y,m+1,0).getDate(),t=TODAY();
   let cells='';for(let i=0;i<off;i++)cells+='<div></div>';
-  for(let d=1;d<=dim;d++){const ds=`${y}-${pad(m+1)}-${pad(d)}`,ev=S.events.filter(e=>e.date===ds),tk=S.tasks.filter(x=>x.date===ds&&!x.done);
+  for(let d=1;d<=dim;d++){const ds=`${y}-${pad(m+1)}-${pad(d)}`,ev=evOn(ds),tk=S.tasks.filter(x=>x.date===ds&&!x.done);
     const dots=[...ev.slice(0,3).map(e=>e.color),...(tk.length?['#ffffffaa']:[])].map(c=>`<i style="background:${c}"></i>`).join('');
     cells+=`<button class="day ${ds===t?'today':''} ${ds===ui.sel?'sel':''}" data-act="seld" data-d="${ds}">${d}<span class="dots">${dots}</span></button>`}
   return`<div class="hd"><button class="plus" data-act="mo" data-n="-1" aria-label="Previous month">‹</button><h2>${first.toLocaleDateString('en-GB',{month:'long'})} <em style="color:var(--pink)">${y}</em></h2><button class="plus" data-act="mo" data-n="1" aria-label="Next month">›</button></div>
@@ -394,7 +440,7 @@ function vCal(){
   <div class="card" style="padding:10px"><div class="grid7 small mut" style="margin-bottom:4px">${'SMTWTFS'.split('').map(x=>`<div>${x}</div>`).join('')}</div><div class="grid7">${cells}</div></div>
   <div class="card"><div class="hd"><h3>${parse(ui.sel).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'})}</h3><button class="plus" data-act="addev" data-d="${ui.sel}" aria-label="Add event">+</button></div>
   <div class="small mut">Tap an empty hour to add an event</div>${timeline(ui.sel)}</div>
-  ${questsCard(ui.sel)}${eventsCard(ui.sel)}`;
+  ${eventsCard(ui.sel)}${questsCard(ui.sel)}`;
 }
 function cardUse(){const ym=TODAY().slice(0,7);return S.cards.map(k=>{const ex=S.expenses.filter(e=>e.card===k.id&&e.date.startsWith(ym));return{k,used:sum(ex),n:ex.length}})}
 function cardBar(k,used,n,full){
@@ -437,7 +483,7 @@ function vCash(){
     const g=S.goals[m.ym]||{},st=S.settings;
     body=`${moneyCard()}
     <div class="card"><h3>This month's goals</h3><div class="small mut">Tick when done — resets each month</div><div class="goals">${[['saved','Savings',st.savings],['invested','Investment',st.invest]].map(([k,l,v])=>`<button class="goal ${g[k]?'on':''}" data-act="goal" data-k="${k}"><span class="tk">${g[k]?'✓':''}</span><span><b>${l}</b><br><span class="small mut">${v?M(v):'set amount below'}</span></span></button>`).join('')}</div></div>
-    <div class="card"><h3>Add expense</h3><div class="small mut" style="margin:2px 0 10px">The card above updates as soon as you add it.</div>${expForm()}</div>
+    ${expCard()}
     <div class="card"><h3>Where it went</h3>${Object.keys(byCat).length?Object.entries(byCat).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="cat"><span style="width:92px">${esc(k)}</span><div class="bar"><i style="width:${v/mx*100}%"></i></div><b style="width:64px;text-align:right">${M(v)}</b></div>`).join(''):'<div class="mut" style="padding-top:8px">No spending this month.</div>'}</div>
     <div class="card"><h3>Expense categories</h3><div style="margin-top:6px">${S.cats.map(c=>`<div class="task"><div class="grow">${esc(c.name)}</div><button class="x" data-act="delcat" data-k="${esc(c.name)}" aria-label="Delete category">×</button></div>`).join('')}</div>
     <form data-form="newcat" class="row" style="margin-top:10px"><input name="name" placeholder="Add a category…" autocomplete="off"><button class="btn ghost">Add</button></form></div>
@@ -557,6 +603,8 @@ function render(){
   if(fk){const el=els.find(e=>keyOf(e)===fk);el&&el.focus({preventScroll:true})}
   $('#nav').innerHTML=[['today','sun','Today'],['cal','cal','Calendar'],['cash','cash','Cash'],['fit','fit','Fitness']].map(([k,i,l])=>`<button class="${ui.tab===k?'on':''}" data-act="tab" data-k="${k}">${ic(i)}${l}</button>`).join('');
   document.querySelectorAll('.hh').forEach(h=>{let f=36;while(h.scrollWidth>h.clientWidth&&f>18)h.style.fontSize=(--f)+'px'});
+  if(ui.expOpen)openExpSheet(true);
+  if(ui.bgOpen)openBgSheet(true);
   scrollTo(0,y);
 }
 
@@ -569,11 +617,21 @@ function openSheet(ev,date,start){
   <input type="date" name="date" value="${e.date}" required>
   <div class="row"><div class="grow"><div class="small mut">Start</div>${t24('start',e.start)}</div><div class="grow"><div class="small mut">End</div>${t24('end',e.end)}</div></div>
   <div class="small mut">Leave the times empty for an all-day event</div>
+  <div class="row"><div class="grow"><div class="small mut">Repeat</div><select name="repeat">${[['none','Does not repeat'],['daily','Daily'],['weekly','Weekly'],['biweekly','Every 2 weeks'],['monthly','Monthly'],['annual','Yearly']].map(([v,l])=>`<option value="${v}" ${(e.repeat||'none')===v?'selected':''}>${l}</option>`).join('')}</select></div><div class="grow"><div class="small mut">Until (optional)</div><input type="date" name="until" value="${e.until||''}"></div></div>
+  <div class="small mut">${ev&&ev.repeat&&ev.repeat!=='none'?'Edits and deletes apply to the whole series':'Repeats from the date above, so pick a Wednesday for every Wednesday'}</div>
   <div class="row">${COLORS.map(c=>`<label class="sw"><input type="radio" name="color" value="${c}" ${c===e.color?'checked':''}><i style="background:${c}"></i></label>`).join('')}</div>
   <div class="row"><button class="btn grow">Save</button>${ev?'<button type="button" class="btn ghost" data-act="sheetdel">Delete</button>':''}<button type="button" class="btn ghost" data-act="sheetclose">Cancel</button></div></form>`;
   $('#sheet').classList.add('open');
 }
-const closeSheet=()=>{$('#sheet').classList.remove('open');$('#sheet').innerHTML=''};
+const closeSheet=()=>{ui.expOpen=false;ui.bgOpen=false;$('#sheet').classList.remove('open');$('#sheet').innerHTML=''};
+function openExpSheet(keep){
+  const old=keep&&document.querySelector('#sheet [data-form=exp]'),v=old?{q:old.q.value,card:old.card.value,date:old.date.value}:null;
+  ui.expOpen=true;ui.sheet=null;
+  $('#sheet').innerHTML=noemo(`<div class="back" data-act="sheetclose"></div><div class="sheetbox"><div class="hd"><h3>Add expense</h3><button class="x" data-act="sheetclose" aria-label="Close">×</button></div>${expForm()}</div>`);
+  $('#sheet').classList.add('open');
+  const f=document.querySelector('#sheet [data-form=exp]');
+  if(v){f.q.value=v.q;f.card.value=v.card;f.date.value=v.date;updatePreview(f)}else if(!keep)setTimeout(()=>f.q.focus(),50);
+}
 
 // ================= actions =================
 function updatePreview(f){
@@ -594,6 +652,7 @@ document.addEventListener('change',e=>{
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id;
   if(a==='tab'){ui.tab=b.dataset.k;scrollTo(0,0)}
+  else if(a==='seeexp'){ui.tab='cash';ui.cash='spending';scrollTo(0,0)}
   else if(a==='cash'){ui.cash=b.dataset.k;scrollTo(0,0)}
   else if(a==='addcat'){const n=(prompt('New category name')||'').trim().slice(0,24);if(n){if(S.cats.some(c=>c.name.toLowerCase()===n.toLowerCase()))toast('That category already exists');else{S.cats.push({name:n,emoji:'🏷️'});ui.cat=n;ui.manual=true}}}
   else if(a==='delcat'){const n=b.dataset.k;if(S.cats.length<2)toast('Keep at least one category');else if(confirm('Delete “'+n+'”? Past expenses keep the name.'))S.cats=S.cats.filter(c=>c.name!==n)}
@@ -610,6 +669,10 @@ document.addEventListener('click',e=>{
   else if(a==='delexp')del('Expense deleted',()=>{const x=S.expenses.find(x=>x.id===id);S.xp=Math.max(0,S.xp-(x.xp||0));S.expenses=S.expenses.filter(x=>x.id!==id)});
   else if(a==='delcard'){if(S.cards.length<2)toast('Keep at least one card');else if(confirm('Delete this card? Past expenses keep its name.'))S.cards=S.cards.filter(x=>x.id!==id)}
   else if(a==='theme'){setTheme(document.documentElement.dataset.theme==='graphite'?'twilight':'graphite')}
+  else if(a==='bg'){S.bg=b.dataset.id}
+  else if(a==='bgdel'){const pid=b.dataset.id;S.photos=S.photos.filter(x=>x.id!==pid);if(S.bg===pid)S.bg='blue'}
+  else if(a==='addexp'){ui.manual=false;ui.cat='';openExpSheet();return}
+  else if(a==='bgopen'){openBgSheet();return}
   else if(a==='addev')openSheet(null,b.dataset.d);
   else if(a==='slot')openSheet(null,b.dataset.d,pad(+b.dataset.h)+':00');
   else if(a==='editev')openSheet(S.events.find(x=>x.id===id));
@@ -644,12 +707,12 @@ $('#impfile').addEventListener('change',async e=>{
 });
 document.addEventListener('submit',e=>{
   const f=e.target.closest('[data-form]');if(!f)return;e.preventDefault();const k=f.dataset.form,d=Object.fromEntries(new FormData(f));
-  if(k==='task'){if(!d.text.trim())return;S.tasks.push({id:uid(),text:d.text.trim().slice(0,200),date:f.dataset.date||TODAY(),done:false});f.reset();ui.focusKey=keyOf(f.querySelector('[name=text]'))}
+  if(k==='task'){if(!d.text.trim())return;S.tasks.push({id:uid(),text:d.text.trim().slice(0,200),date:d.date||f.dataset.date||TODAY(),done:false});if(d.date&&d.date!==f.dataset.date)toast('Added for '+dayLabel(d.date));f.reset();ui.focusKey=keyOf(f.querySelector('[name=text]'))}
   else if(k==='evsheet'){
     if(!d.title.trim())return;let{start,end}=d;if(!start)end='';
     if(start&&!end){const h=Math.min(23,+start.slice(0,2)+1);end=h===+start.slice(0,2)?'23:59':pad(h)+start.slice(2)}
     if(start&&hm(end)<=hm(start))return toast('End must be after start');
-    const o={title:d.title.trim().slice(0,100),date:d.date,start:start||'',end,color:d.color||COLORS[0]};
+    const o={title:d.title.trim().slice(0,100),date:d.date,start:start||'',end,color:d.color||COLORS[0],repeat:d.repeat||'none',until:d.until||''};if(o.until&&o.until<o.date)return toast('Until must be after the start date');
     if(ui.sheet)Object.assign(S.events.find(x=>x.id===ui.sheet),o);else S.events.push({id:uid(),...o});
     ui.sel=d.date;const[yy,mm]=d.date.split('-').map(Number);ui.month=[yy,mm-1];closeSheet();
   }
@@ -657,7 +720,7 @@ document.addEventListener('submit',e=>{
     const p=parseExp(d.q);if(p.err)return toast(p.err);
     const cat=ui.manual?ui.cat:(guessCat(p.note)||'');if(!cat)return toast('Pick a category first');
     S.expenses.push({id:uid(),amount:p.amount,note:p.note,cat,card:d.card,cardName:cardName(d.card),date:d.date||TODAY(),xp:5});
-    ui.card=d.card;ui.manual=false;ui.cat='';f.reset();ui.focusKey=keyOf(f.querySelector('[name=q]'));addXP(5,'logged '+M(p.amount)+' · '+cat);
+    ui.card=d.card;ui.manual=false;ui.cat='';f.reset();addXP(5,'logged '+M(p.amount)+' · '+cat);if(ui.expOpen)closeSheet();
   }
   else if(k==='act'){
     const mins=Math.round(+d.mins);if(!(mins>=1&&mins<=600))return toast('Enter the minutes (1-600)');

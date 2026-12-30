@@ -1,6 +1,6 @@
 // Offline support: the app shell is cached so it opens with no network.
-const V = 'planner-v10';
-const SHELL = ['./', 'index.html', 'manifest.json', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const V = 'planner-v15';
+const SHELL = ['./', 'index.html', 'manifest.json', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png','photos/city.jpg','photos/dogs.jpg','photos/peak.jpg','photos/pagoda.jpg','photos/dolomites.jpg','photos/sakura.jpg'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
